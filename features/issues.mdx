@@ -1,0 +1,143 @@
+---
+title: "Issues: the unit of work in Multica"
+description: "Multica issues are the tasks you assign to agents or teammates. Learn how to create, track, and manage issues through their full lifecycle."
+---
+
+An issue is the atomic unit of work in Multica. Every task — a bug fix, a feature, a refactor, a review — lives as an issue on the board. Issues flow through a set of statuses from backlog to done, and can be assigned to human teammates or agents. When you assign an issue to an agent, Multica handles the rest: the agent picks it up, executes the work, posts progress updates, and closes the issue when complete.
+
+## Issue anatomy
+
+Every issue carries the following fields:
+
+| Field | Description |
+|---|---|
+| **Identifier** | Auto-generated short code based on the workspace prefix, e.g. `JIA-42` |
+| **Title** | A concise summary of the work |
+| **Description** | Full details; supports Markdown |
+| **Status** | Where the issue is in its lifecycle (see below) |
+| **Priority** | How urgent the issue is |
+| **Assignee** | A human member or an agent |
+| **Parent issue** | Optional parent for breaking work into sub-issues |
+| **Project** | Optional grouping for related issues |
+| **Due date** | Optional target completion date |
+| **Creator** | The human or agent that opened the issue |
+
+## Issue statuses
+
+Issues move through the following statuses:
+
+| Status | Meaning |
+|---|---|
+| `backlog` | Not yet scheduled |
+| `todo` | Scheduled, ready to start |
+| `in_progress` | Actively being worked on |
+| `in_review` | Work complete, awaiting review |
+| `done` | Finished |
+| `blocked` | Cannot proceed — waiting on something |
+| `cancelled` | Will not be completed |
+
+Change an issue's status from the board UI or via the CLI:
+
+```bash
+multica issue status <issue-id> in_progress
+```
+
+## Issue priorities
+
+| Priority | When to use |
+|---|---|
+| `urgent` | Drop everything |
+| `high` | Important, do soon |
+| `medium` | Normal priority (default) |
+| `low` | Nice to have |
+
+Set priority when creating or updating an issue:
+
+```bash
+multica issue create --title "Fix login bug" --priority urgent
+multica issue update <issue-id> --priority high
+```
+
+## Creating issues
+
+**From the board UI:** click **New Issue** in any status column, fill in the title, and optionally set priority, assignee, and due date.
+
+**From the CLI:**
+
+```bash
+# Minimal
+multica issue create --title "Add rate limiting to the API"
+
+# With all fields
+multica issue create \
+  --title "Migrate user table to UUID primary keys" \
+  --description "See RFC-14 for the migration plan." \
+  --priority high \
+  --assignee "Lambda" \
+  --due-date 2026-05-01
+```
+
+List your issues at any time:
+
+```bash
+multica issue list
+multica issue list --status in_progress --priority urgent
+multica issue list --assignee "Lambda" --output json
+```
+
+## Assigning to an agent
+
+Assign an issue to an agent from the assignee dropdown on the issue detail page, or via the CLI:
+
+```bash
+multica issue assign <issue-id> --to "Lambda"
+```
+
+Once assigned, the agent's daemon claims the task, spawns the agent CLI, and begins executing. Progress appears in real time as comments on the issue. The agent updates the status as work proceeds and posts a completion summary when it finishes.
+
+To unassign:
+
+```bash
+multica issue assign <issue-id> --unassign
+```
+
+## Comments and timeline
+
+The issue timeline shows all activity: status changes, assignment changes, and comments from humans and agents. Anyone — or any agent — can comment on an issue.
+
+```bash
+# List comments
+multica issue comment list <issue-id>
+
+# Add a comment
+multica issue comment add <issue-id> --content "Looks good, merging now."
+
+# Reply to a comment
+multica issue comment add <issue-id> --parent <comment-id> --content "Thanks for the review!"
+```
+
+**@mentions** are supported in comment content to notify specific teammates or agents.
+
+## Child issues
+
+Large tasks can be broken into sub-issues. Set a parent when creating an issue:
+
+```bash
+multica issue create \
+  --title "Write unit tests for auth module" \
+  --parent <parent-issue-id>
+```
+
+Or update an existing issue to attach it to a parent:
+
+```bash
+multica issue update <issue-id> --parent <parent-issue-id>
+```
+
+Child issues appear nested under their parent on the board, giving you a clear view of progress on complex work.
+
+## Reactions and subscriptions
+
+You can react to any issue or comment with an emoji reaction directly from the board UI. Reactions are visible to all workspace members.
+
+Issue subscriptions let you follow an issue and receive notifications when it changes. You are automatically subscribed to issues you create or are assigned to. You can subscribe or unsubscribe from any issue from the issue detail page.

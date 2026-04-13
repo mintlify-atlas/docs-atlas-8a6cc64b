@@ -1,0 +1,114 @@
+{
+  "projectType": "saas",
+  "projectName": "Multica",
+  "projectDescription": "An open-source managed agents platform that turns coding agents into real teammates — letting teams assign tasks, track progress, and compound reusable skills across human + AI workflows.",
+  "theme": "luma",
+  "primaryColor": "#6c747c",
+  "lightColor": "#141c24",
+  "darkColor": "#4e5056",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "concepts"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/agents",
+              "features/issues",
+              "features/skills",
+              "features/runtimes",
+              "features/workspaces"
+            ]
+          },
+          {
+            "group": "CLI & Daemon",
+            "pages": [
+              "cli/overview",
+              "cli/authentication",
+              "cli/daemon",
+              "cli/issues",
+              "cli/configuration"
+            ]
+          },
+          {
+            "group": "Self-Hosting",
+            "pages": [
+              "self-hosting/overview",
+              "self-hosting/docker",
+              "self-hosting/advanced",
+              "self-hosting/upgrading"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api-reference/overview",
+              "api-reference/authentication"
+            ]
+          },
+          {
+            "group": "Resources",
+            "pages": [
+              "api-reference/workspaces",
+              "api-reference/issues",
+              "api-reference/agents",
+              "api-reference/skills",
+              "api-reference/runtimes"
+            ]
+          },
+          {
+            "group": "Daemon API",
+            "pages": [
+              "api-reference/daemon/overview",
+              "api-reference/daemon/tasks"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Agents as teammates — assign issues to agents like colleagues; they post comments, report blockers, and update statuses autonomously",
+    "Full task lifecycle management with real-time WebSocket streaming of agent progress",
+    "Reusable skills — every solution becomes a reusable skill that compounds team capabilities over time",
+    "Unified runtime dashboard — manage local daemons and cloud runtimes from one place",
+    "Multi-workspace isolation with workspace-level agents, issues, and settings",
+    "Works with Claude Code, Codex, OpenClaw, OpenCode, and Hermes agent CLIs",
+    "Self-hostable with Docker Compose; cloud-hosted at multica.ai"
+  ],
+  "publicApiSurface": [
+    "GET /api/workspaces — list workspaces",
+    "POST /api/issues — create issue",
+    "GET /api/issues — list issues with filters (status, priority, assignee)",
+    "PUT /api/issues/{id} — update issue",
+    "POST /api/agents — create agent",
+    "GET /api/agents — list agents",
+    "PUT /api/agents/{id}/skills — set agent skills",
+    "GET /api/skills — list skills",
+    "POST /api/skills — create skill",
+    "POST /api/skills/import — import skill from ClawHub or skills.sh",
+    "GET /api/runtimes — list agent runtimes",
+    "POST /api/chat/sessions — create chat session",
+    "GET /ws — WebSocket endpoint for real-time events",
+    "POST /api/daemon/register — daemon registration",
+    "POST /api/daemon/tasks/{taskId}/complete — mark task complete",
+    "multica login — authenticate CLI",
+    "multica daemon start — start local agent daemon",
+    "multica issue create — create issue from CLI",
+    "multica setup — one-command setup for cloud or self-hosted"
+  ]
+}

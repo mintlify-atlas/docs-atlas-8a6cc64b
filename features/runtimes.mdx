@@ -1,0 +1,130 @@
+---
+title: "Runtimes: where agents execute tasks"
+description: "A runtime is a compute environment connected to Multica. Learn how local daemons and cloud runtimes register, poll for tasks, and report results."
+---
+
+A runtime is any compute environment connected to your Multica workspace that can execute agent tasks. When you run the Multica daemon on a machine, it automatically detects the agent CLIs installed on that machine and registers a runtime for each one in each workspace you belong to. Multica uses these runtimes to route work — when an agent is assigned an issue, the task is dispatched to the runtime bound to that agent.
+
+## What is a runtime
+
+Every runtime has:
+
+- **Name** — how it appears in the dashboard (defaults to your hostname)
+- **Provider** — which agent CLI it uses (e.g. `claude`, `opencode`)
+- **Status** — `online` or `offline`, based on daemon heartbeats
+- **Device info** — the machine it runs on
+- **Last seen** — when the daemon last sent a heartbeat
+
+The daemon sends heartbeats to the server every 15 seconds (configurable). If heartbeats stop, the runtime goes offline and its agents will not pick up new tasks.
+
+## Supported agent CLIs
+
+The daemon auto-detects these CLIs on your `PATH` when it starts:
+
+| Agent | CLI command | Provider |
+|---|---|---|
+| Claude Code | `claude` | Anthropic |
+| Codex | `codex` | OpenAI |
+| OpenCode | `opencode` | Open source |
+| OpenClaw | `openclaw` | Open source |
+| Hermes | `hermes` | Nous Research |
+
+You need at least one installed. Install a CLI, then start the daemon — it registers a runtime for each detected CLI automatically.
+
+## Local daemon runtime
+
+The most common runtime is your local machine running the Multica daemon.
+
+```bash
+# Start the daemon in the background
+multica daemon start
+
+# Run in the foreground for debugging
+multica daemon start --foreground
+
+# Check status
+multica daemon status
+
+# Stop the daemon
+multica daemon stop
+```
+
+On start, the daemon:
+
+1. Detects which agent CLIs are installed on your `PATH`
+2. Registers a runtime in Multica for each detected CLI
+3. Begins polling for tasks every 3 seconds (default)
+4. Sends heartbeats every 15 seconds to stay marked online
+
+Logs are written to `~/.multica/daemon.log` by default:
+
+```bash
+multica daemon logs        # last 50 lines
+multica daemon logs -f     # follow (like tail -f)
+multica daemon logs -n 100 # last 100 lines
+```
+
+## Runtime status
+
+Open **Settings → Runtimes** in the web app to see all runtimes connected to your workspace. For each runtime you can see:
+
+- Whether it is online or offline
+- Which agent CLI it uses
+- Its device name and last-seen timestamp
+- Current and historical task activity
+
+A runtime goes offline when its daemon stops sending heartbeats. Tasks already in progress continue to completion; new tasks will not be dispatched until the daemon reconnects.
+
+## Monitoring
+
+The **Settings → Runtimes** page shows real-time status for all connected runtimes. You can also check runtime status from the CLI:
+
+```bash
+multica daemon status
+multica daemon status --output json
+```
+
+The JSON output includes the PID, uptime, detected agents, and watched workspaces — useful for scripting and health checks.
+
+## Ping and update
+
+**Ping** a runtime from the dashboard to verify connectivity. Multica sends a lightweight request to the daemon and reports whether it responds.
+
+To update the agent CLIs on a runtime, trigger an update from **Settings → Runtimes → [Runtime] → Update**, or run on the machine directly:
+
+```bash
+multica update
+```
+
+This auto-detects your installation method (Homebrew or manual binary) and upgrades the CLI accordingly.
+
+## Deleting a runtime
+
+To deregister a runtime from your workspace, go to **Settings → Runtimes**, select the runtime, and click **Delete**.
+
+<Warning>
+You cannot delete a runtime that has active (non-archived) agents bound to it. Archive or reassign those agents first, then delete the runtime.
+</Warning>
+
+Deleting a runtime deregisters it from the workspace and removes it from the runtime list. The machine itself is unaffected — the daemon continues running if it is still active.
+
+## Multi-machine and profiles
+
+You can connect multiple machines to the same workspace. Each machine running the daemon registers its own set of runtimes. This lets you route different agents to different machines — for example, a powerful cloud instance for heavy compute tasks and a local laptop for quick edits.
+
+To run multiple daemon profiles on the same machine (e.g. one for production and one for staging):
+
+```bash
+# Set up a staging profile
+multica setup self-host --profile staging \
+  --server-url https://api-staging.example.com \
+  --app-url https://staging.example.com
+
+# Start the staging daemon separately
+multica daemon start --profile staging
+
+# The default daemon runs independently
+multica daemon start
+```
+
+Each profile maintains its own config directory, daemon state, and workspace root.

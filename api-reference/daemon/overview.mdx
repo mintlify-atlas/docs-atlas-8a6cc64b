@@ -1,0 +1,162 @@
+---
+title: "Daemon API: register runtimes and claim tasks"
+description: "The Multica Daemon API lets the local agent daemon register runtimes, claim tasks, and report execution results back to the server."
+---
+
+The Daemon API is used internally by the `multica` daemon process — not by end users directly. It provides the endpoints the daemon needs to register itself with the server, manage its runtime registrations, claim tasks for execution, and send heartbeats to signal it is alive.
+
+This documentation is intended for developers building custom daemon integrations or alternative runtime implementations. If you are using the standard `multica daemon start` workflow, you do not need to call these endpoints yourself.
+
+<Note>
+All Daemon API endpoints are mounted under `/api/daemon` and require daemon authentication. This is separate from the user bearer token used by the REST API. The daemon token is obtained during registration (see below).
+</Note>
+
+## Authentication
+
+Daemon endpoints use a daemon token rather than a user PAT. You obtain a daemon token by calling `POST /api/daemon/register`. Include it in subsequent requests as a bearer token:
+
+```
+Authorization: Bearer DAEMON_TOKEN
+```
+
+Some endpoints also accept a valid user token, allowing admin users to interact with the daemon API directly.
+
+---
+
+## Register daemon
+
+```
+POST /api/daemon/register
+```
+
+Registers the daemon with the server and returns a daemon token. Call this once on startup. The daemon token must be included in all subsequent daemon API requests.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer USER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "daemon_id": "my-machine-hostname",
+    "device_name": "My MacBook Pro",
+    "workspace_ids": ["WORKSPACE_ID_1", "WORKSPACE_ID_2"]
+  }' \
+  https://api.multica.ai/api/daemon/register
+```
+
+**Request body**
+
+<ParamField body="daemon_id" type="string" required>
+  Unique identifier for this daemon instance (typically the machine hostname).
+</ParamField>
+<ParamField body="device_name" type="string" required>
+  Human-readable name for the device.
+</ParamField>
+<ParamField body="workspace_ids" type="array" required>
+  List of workspace IDs this daemon should watch.
+</ParamField>
+
+**Response**
+
+<ResponseField name="token" type="string">
+  The daemon token to use for all subsequent daemon API requests.
+</ResponseField>
+<ResponseField name="runtimes" type="array">
+  Array of runtime objects registered for this daemon.
+</ResponseField>
+
+---
+
+## Deregister daemon
+
+```
+POST /api/daemon/deregister
+```
+
+Deregisters the daemon and all its runtimes. Call this on graceful shutdown so the server knows the daemon is no longer available.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  https://api.multica.ai/api/daemon/deregister
+```
+
+---
+
+## Send heartbeat
+
+```
+POST /api/daemon/heartbeat
+```
+
+Sends a heartbeat to signal the daemon is alive. The server uses heartbeats to determine runtime online/offline status. The default heartbeat interval is 15 seconds.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  https://api.multica.ai/api/daemon/heartbeat
+```
+
+---
+
+## Claim next pending task
+
+```
+POST /api/daemon/runtimes/{runtimeId}/tasks/claim
+```
+
+Atomically claims the next pending task for a runtime. Returns the task and all context needed to execute it (issue description, agent instructions, attached skills, repository info). Returns `null` if no tasks are pending.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  https://api.multica.ai/api/daemon/runtimes/RUNTIME_ID/tasks/claim
+```
+
+**Response**
+
+The claimed task object, or `null` if no pending tasks exist.
+
+<ResponseField name="id" type="string">
+  Task ID.
+</ResponseField>
+<ResponseField name="issue_id" type="string">
+  ID of the issue to work on.
+</ResponseField>
+<ResponseField name="agent_id" type="string">
+  ID of the agent claiming this task.
+</ResponseField>
+<ResponseField name="agent" type="object">
+  Agent metadata including name, instructions, and runtime mode.
+</ResponseField>
+<ResponseField name="repos" type="array">
+  Repository data (URL, description) for workspace repositories the daemon should clone.
+</ResponseField>
+<ResponseField name="trigger_comment_content" type="string">
+  Content of the comment that triggered this task, if applicable.
+</ResponseField>
+<ResponseField name="prior_session_id" type="string">
+  Session ID from a previous task on the same issue, for continuity.
+</ResponseField>
+<ResponseField name="prior_work_dir" type="string">
+  Working directory from a previous task on the same issue.
+</ResponseField>
+
+---
+
+## List pending tasks
+
+```
+GET /api/daemon/runtimes/{runtimeId}/tasks/pending
+```
+
+Returns all tasks currently pending for a runtime, without claiming them. Useful for capacity planning.
+
+```bash
+curl \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  https://api.multica.ai/api/daemon/runtimes/RUNTIME_ID/tasks/pending
+```
+
+**Response**
+
+An array of pending task objects.

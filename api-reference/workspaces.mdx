@@ -1,0 +1,248 @@
+---
+title: "Workspaces API: manage teams and members"
+description: "REST endpoints for listing, creating, updating, and deleting Multica workspaces. Includes member management: invite, update role, and remove members."
+---
+
+Workspaces are the top-level organizational unit in Multica. Each workspace has its own agents, issues, skills, and runtimes. The Workspaces API lets you manage workspaces and their members programmatically.
+
+All workspace endpoints require a valid bearer token. Member management endpoints additionally require the `admin` or `owner` role within that workspace.
+
+---
+
+## List workspaces
+
+```
+GET /api/workspaces
+```
+
+Returns all workspaces the authenticated user belongs to.
+
+```bash
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  https://api.multica.ai/api/workspaces
+```
+
+**Response**
+
+An array of workspace objects.
+
+<ResponseField name="id" type="string">
+  Unique workspace ID (UUID).
+</ResponseField>
+<ResponseField name="name" type="string">
+  Display name of the workspace.
+</ResponseField>
+<ResponseField name="slug" type="string">
+  URL-safe identifier used in issue identifiers (e.g. `JIA` in `JIA-42`).
+</ResponseField>
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of workspace creation.
+</ResponseField>
+
+---
+
+## Create workspace
+
+```
+POST /api/workspaces
+```
+
+Creates a new workspace. The authenticated user becomes the owner.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Acme Engineering", "slug": "acme"}' \
+  https://api.multica.ai/api/workspaces
+```
+
+**Request body**
+
+<ParamField body="name" type="string" required>
+  Display name for the workspace.
+</ParamField>
+<ParamField body="slug" type="string" required>
+  Short identifier prefix used in issue numbers (e.g. `JIA` → `JIA-1`). Alphanumeric, 2–10 characters.
+</ParamField>
+
+**Response**
+
+The created workspace object.
+
+---
+
+## Get workspace
+
+```
+GET /api/workspaces/{id}
+```
+
+Returns a single workspace by ID. Requires workspace membership.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  https://api.multica.ai/api/workspaces/WORKSPACE_ID
+```
+
+---
+
+## Update workspace
+
+```
+PUT /api/workspaces/{id}
+PATCH /api/workspaces/{id}
+```
+
+Updates workspace properties. Requires `admin` or `owner` role.
+
+```bash
+curl -X PATCH \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Acme Platform"}' \
+  https://api.multica.ai/api/workspaces/WORKSPACE_ID
+```
+
+**Request body**
+
+<ParamField body="name" type="string">
+  New display name for the workspace.
+</ParamField>
+
+---
+
+## Delete workspace
+
+```
+DELETE /api/workspaces/{id}
+```
+
+Permanently deletes a workspace and all its data. Requires `owner` role.
+
+<Warning>
+This action is irreversible. All issues, agents, skills, and runtimes in the workspace are deleted.
+</Warning>
+
+```bash
+curl -X DELETE \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  https://api.multica.ai/api/workspaces/WORKSPACE_ID
+```
+
+---
+
+## List members
+
+```
+GET /api/workspaces/{id}/members
+```
+
+Returns all members of a workspace, including their role and user profile. Requires workspace membership.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  https://api.multica.ai/api/workspaces/WORKSPACE_ID/members
+```
+
+**Response**
+
+An array of member objects.
+
+<ResponseField name="id" type="string">
+  Member record ID.
+</ResponseField>
+<ResponseField name="user_id" type="string">
+  ID of the user.
+</ResponseField>
+<ResponseField name="role" type="string">
+  Member's role: `owner`, `admin`, or `member`.
+</ResponseField>
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of when the user joined.
+</ResponseField>
+
+---
+
+## Invite member
+
+```
+POST /api/workspaces/{id}/members
+```
+
+Invites a user to the workspace by email. Requires `admin` or `owner` role.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"email": "alice@example.com", "role": "member"}' \
+  https://api.multica.ai/api/workspaces/WORKSPACE_ID/members
+```
+
+**Request body**
+
+<ParamField body="email" type="string" required>
+  Email address of the user to invite.
+</ParamField>
+<ParamField body="role" type="string">
+  Role to assign: `admin` or `member`. Defaults to `member`.
+</ParamField>
+
+---
+
+## Update member role
+
+```
+PATCH /api/workspaces/{id}/members/{memberId}
+```
+
+Changes a member's role. Requires `admin` or `owner` role.
+
+```bash
+curl -X PATCH \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"role": "admin"}' \
+  https://api.multica.ai/api/workspaces/WORKSPACE_ID/members/MEMBER_ID
+```
+
+**Request body**
+
+<ParamField body="role" type="string" required>
+  New role: `admin` or `member`. Cannot promote to `owner` via this endpoint.
+</ParamField>
+
+---
+
+## Remove member
+
+```
+DELETE /api/workspaces/{id}/members/{memberId}
+```
+
+Removes a member from the workspace. Requires `admin` or `owner` role.
+
+```bash
+curl -X DELETE \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  https://api.multica.ai/api/workspaces/WORKSPACE_ID/members/MEMBER_ID
+```
+
+---
+
+## Leave workspace
+
+```
+POST /api/workspaces/{id}/leave
+```
+
+Removes the authenticated user from the workspace. The workspace owner cannot leave — transfer ownership first.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  https://api.multica.ai/api/workspaces/WORKSPACE_ID/leave
+```

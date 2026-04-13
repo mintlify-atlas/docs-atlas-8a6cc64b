@@ -1,0 +1,53 @@
+---
+title: "Self-host Multica on your own infrastructure"
+description: "Deploy the full Multica stack — backend, frontend, and database — on your own hardware or cloud with Docker Compose in two commands."
+---
+
+Self-hosting Multica gives you full control over your data and infrastructure. Run everything on your own hardware, inside a private cloud, or on an air-gapped network — no data leaves your environment. It is also useful for cost-sensitive deployments where you want to avoid per-seat pricing, and for teams that need to customize or extend the stack.
+
+A self-hosted Multica deployment includes three services: the backend API, the web frontend, and the database. Each user who runs AI agents still installs the `multica` CLI and runs the agent daemon on their own machine — the server handles coordination, not execution.
+
+## Architecture
+
+| Component | Description | Technology |
+|-----------|-------------|------------|
+| Backend | REST API + WebSocket server | Go (single binary) |
+| Frontend | Web application | Next.js 16 |
+| Database | Primary data store | PostgreSQL 17 with pgvector |
+
+## Quick install
+
+Two commands are all you need to get a self-hosted Multica instance running locally.
+
+```bash
+# Install CLI and provision the self-host server
+curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash -s -- --with-server
+
+# Configure the CLI, authenticate, and start the daemon
+multica setup self-host
+```
+
+This clones the repository, starts all services via Docker Compose, installs the `multica` CLI, and configures it for localhost.
+
+Once the services are up, open [http://localhost:3000](http://localhost:3000) and log in with any email address. Use verification code **`888888`** — this master code works whenever a real email provider is not configured.
+
+<Note>
+For production deployments, configure an email provider (Resend) so that real verification codes are sent. See [Advanced configuration](/self-hosting/advanced) for setup details.
+</Note>
+
+## What's next
+
+<CardGroup cols={2}>
+  <Card title="Docker Compose setup" icon="docker" href="/self-hosting/docker">
+    Step-by-step guide to deploying Multica with Docker Compose, including manual setup and stopping services.
+  </Card>
+  <Card title="Advanced configuration" icon="sliders" href="/self-hosting/advanced">
+    Configure email authentication, Google OAuth, S3 file storage, reverse proxies, and LAN access.
+  </Card>
+  <Card title="Upgrading" icon="arrow-up-circle" href="/self-hosting/upgrading">
+    Pull the latest release, rebuild Docker images, and run database migrations on your self-hosted instance.
+  </Card>
+  <Card title="CLI & Daemon" icon="terminal" href="/cli/overview">
+    Learn how each team member connects their machine to the self-hosted server using the CLI and daemon.
+  </Card>
+</CardGroup>

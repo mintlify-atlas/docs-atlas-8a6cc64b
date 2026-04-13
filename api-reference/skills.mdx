@@ -1,0 +1,307 @@
+---
+title: "Skills API: create, import, and manage agent skills"
+description: "REST endpoints for creating, listing, and updating agent skills. Import from ClawHub or skills.sh, and manage individual skill files via the API."
+---
+
+Skills are reusable packages of instructions and files that you attach to agents. When an agent starts a task, the content of each attached skill is injected into its context before the issue description. The Skills API lets you create and manage skills, manage their files, and import skills from external registries like ClawHub and skills.sh.
+
+All skill endpoints require a valid bearer token and an `X-Workspace-ID` header. Creating and importing skills requires the `admin` or `owner` workspace role.
+
+## Skill object
+
+<ResponseField name="id" type="string">
+  Unique skill ID (UUID).
+</ResponseField>
+<ResponseField name="workspace_id" type="string">
+  ID of the workspace this skill belongs to.
+</ResponseField>
+<ResponseField name="name" type="string">
+  Display name of the skill.
+</ResponseField>
+<ResponseField name="description" type="string">
+  Short description of what the skill teaches the agent.
+</ResponseField>
+<ResponseField name="content" type="string">
+  Main skill content in markdown, injected directly into agent context.
+</ResponseField>
+<ResponseField name="config" type="object">
+  Skill-level configuration object (e.g. allowed tools, environment hints).
+</ResponseField>
+<ResponseField name="created_by" type="string | null">
+  ID of the user who created the skill, or `null` if imported.
+</ResponseField>
+<ResponseField name="created_at" type="string">
+  ISO 8601 creation timestamp.
+</ResponseField>
+<ResponseField name="updated_at" type="string">
+  ISO 8601 last-update timestamp.
+</ResponseField>
+
+---
+
+## List skills
+
+```
+GET /api/skills
+```
+
+Returns all skills in the workspace.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/skills
+```
+
+**Response**
+
+An array of skill objects.
+
+---
+
+## Create skill
+
+```
+POST /api/skills
+```
+
+Creates a new skill. Requires `admin` or `owner` role.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Go code style",
+    "description": "Enforces Go idioms and style conventions",
+    "content": "Always use `gofmt`. Prefer table-driven tests. Avoid global state."
+  }' \
+  https://api.multica.ai/api/skills
+```
+
+**Request body**
+
+<ParamField body="name" type="string" required>
+  Display name for the skill.
+</ParamField>
+<ParamField body="description" type="string" required>
+  Short description of the skill.
+</ParamField>
+<ParamField body="content" type="string" required>
+  Main skill content in markdown.
+</ParamField>
+<ParamField body="config" type="object">
+  Skill-level configuration.
+</ParamField>
+<ParamField body="files" type="array">
+  Optional list of files to include with the skill.
+  <Expandable title="File object fields">
+    <ParamField body="path" type="string" required>
+      Relative file path (e.g. `scripts/setup.sh`). Must not be absolute or traverse directories.
+    </ParamField>
+    <ParamField body="content" type="string" required>
+      File content.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+**Response**
+
+The created skill object.
+
+---
+
+## Import skill
+
+```
+POST /api/skills/import
+```
+
+Imports a skill from an external registry. Requires `admin` or `owner` role. Supports ClawHub and skills.sh.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://clawhub.ai/acme/go-style"}' \
+  https://api.multica.ai/api/skills/import
+```
+
+**Request body**
+
+<ParamField body="url" type="string" required>
+  URL of the skill to import.
+</ParamField>
+
+**Supported URL formats**
+
+| Registry | Format | Example |
+|---|---|---|
+| ClawHub | `https://clawhub.ai/{owner}/{slug}` | `https://clawhub.ai/acme/go-style` |
+| ClawHub (bare slug) | `{owner}/{slug}` | `acme/go-style` |
+| skills.sh | `https://skills.sh/{owner}/{repo}/{skill-name}` | `https://skills.sh/acme/skills/go-style` |
+
+**Response**
+
+The imported skill object.
+
+---
+
+## Get skill
+
+```
+GET /api/skills/{id}
+```
+
+Returns a single skill with all its associated files.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/skills/SKILL_ID
+```
+
+**Response**
+
+The skill object with an additional `files` field:
+
+<ResponseField name="files" type="array">
+  Array of file objects attached to the skill.
+  <Expandable title="File object fields">
+    <ResponseField name="id" type="string">
+      File ID.
+    </ResponseField>
+    <ResponseField name="skill_id" type="string">
+      ID of the parent skill.
+    </ResponseField>
+    <ResponseField name="path" type="string">
+      Relative file path.
+    </ResponseField>
+    <ResponseField name="content" type="string">
+      File content.
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      ISO 8601 creation timestamp.
+    </ResponseField>
+    <ResponseField name="updated_at" type="string">
+      ISO 8601 last-update timestamp.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+---
+
+## Update skill
+
+```
+PUT /api/skills/{id}
+```
+
+Updates skill properties. Only include fields you want to change.
+
+```bash
+curl -X PUT \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Go style v2", "content": "Always use `gofmt`. Prefer `errors.Is` over string comparison."}' \
+  https://api.multica.ai/api/skills/SKILL_ID
+```
+
+**Request body**
+
+<ParamField body="name" type="string">
+  Updated display name.
+</ParamField>
+<ParamField body="description" type="string">
+  Updated description.
+</ParamField>
+<ParamField body="content" type="string">
+  Updated main content.
+</ParamField>
+<ParamField body="config" type="object">
+  Updated configuration.
+</ParamField>
+
+---
+
+## Delete skill
+
+```
+DELETE /api/skills/{id}
+```
+
+Permanently deletes a skill. Agents that had this skill attached will no longer inject its content.
+
+```bash
+curl -X DELETE \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/skills/SKILL_ID
+```
+
+---
+
+## List skill files
+
+```
+GET /api/skills/{id}/files
+```
+
+Returns all files attached to a skill.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/skills/SKILL_ID/files
+```
+
+---
+
+## Upsert skill file
+
+```
+PUT /api/skills/{id}/files
+```
+
+Creates or updates a file within a skill. If a file at the given path already exists, its content is replaced.
+
+```bash
+curl -X PUT \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"path": "scripts/lint.sh", "content": "#!/bin/bash\ngolangci-lint run ./..."}' \
+  https://api.multica.ai/api/skills/SKILL_ID/files
+```
+
+**Request body**
+
+<ParamField body="path" type="string" required>
+  Relative file path. Must not be absolute or contain `..` traversal sequences.
+</ParamField>
+<ParamField body="content" type="string" required>
+  File content.
+</ParamField>
+
+---
+
+## Delete skill file
+
+```
+DELETE /api/skills/{id}/files/{fileId}
+```
+
+Deletes a single file from a skill.
+
+```bash
+curl -X DELETE \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/skills/SKILL_ID/files/FILE_ID
+```

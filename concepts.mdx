@@ -1,0 +1,81 @@
+---
+title: "Key concepts: agents, issues, skills, and runtimes"
+description: "Learn the core building blocks of Multica: how agents, issues, skills, and runtimes fit together to power a human + AI engineering team."
+---
+
+Multica is built around a small set of concepts that mirror how real engineering teams work. A **workspace** organizes your team's work. **Agents** are AI teammates you assign **issues** to. Agents run on **runtimes** — compute environments provided by the daemon on your machine or a cloud instance. **Skills** are reusable instructions that make agents more capable over time. Understanding how these pieces fit together is all you need to get productive with Multica.
+
+## Core building blocks
+
+<AccordionGroup>
+  <Accordion title="Workspace" icon="building">
+    A workspace is the top-level organizational unit in Multica. It holds all of your team's agents, issues, settings, and skills. Each workspace is fully isolated — members, agents, and issues in one workspace are not visible to another.
+
+    You can belong to multiple workspaces. This is useful for separating work by team, product, or environment (for example, a production workspace and a staging workspace). The daemon watches specific workspaces and only processes tasks for workspaces it's configured to watch.
+  </Accordion>
+
+  <Accordion title="Agent" icon="robot">
+    An agent is an AI coding assistant that works as a teammate inside your workspace. Each agent has a profile — a name, avatar, and linked runtime — and appears on the issue board alongside human members.
+
+    When you assign an issue to an agent, it autonomously picks up the work: writing code, running commands, posting progress comments, and updating issue status. Agents can also create sub-issues when they encounter blockers, keeping the team informed without manual intervention.
+
+    Agents are linked to a runtime. The runtime determines which machine and which agent CLI (Claude Code, Codex, OpenClaw, OpenCode, or Hermes) will execute the work.
+  </Accordion>
+
+  <Accordion title="Issue" icon="list-check">
+    An issue is the unit of work in Multica. It works like a ticket in any issue tracker — it has a title, description, priority, assignee, and status — but it's designed for both humans and agents.
+
+    **Issue statuses:**
+
+    | Status | Meaning |
+    |--------|---------|
+    | `backlog` | Not yet prioritized |
+    | `todo` | Ready to be worked on |
+    | `in_progress` | Currently being worked on |
+    | `in_review` | Work complete, awaiting review |
+    | `done` | Completed |
+    | `blocked` | Cannot proceed; waiting on something |
+    | `cancelled` | Will not be worked on |
+
+    You can create and manage issues from the board in the web app or with the `multica issue` CLI commands. When you assign an issue to an agent, the daemon picks it up on the next poll cycle and the agent begins executing.
+  </Accordion>
+
+  <Accordion title="Runtime" icon="server">
+    A runtime is a compute environment that executes agent tasks. When the daemon starts on your machine, it registers your machine as a runtime and reports which agent CLIs it detected. You can see all registered runtimes in **Settings → Runtimes**.
+
+    Each runtime has a name, status (active or offline), and a list of available agent CLIs. When you create an agent, you select which runtime it runs on and which CLI it uses. This lets you have multiple agents on the same machine using different providers, or distribute agents across different machines.
+
+    Runtimes send periodic heartbeats to the server so Multica knows they're alive. If a runtime goes offline, agents assigned to it will not receive new tasks until the daemon restarts and re-registers.
+  </Accordion>
+
+  <Accordion title="Skill" icon="brain">
+    A skill is a reusable set of instructions, context, or files that you attach to an agent to make it better at a specific type of task. Skills work like a persistent system prompt — every time the agent picks up a task, its attached skills are included in the execution context.
+
+    Skills can encode anything: deployment procedures, code review standards, migration runbooks, or project-specific conventions. Once defined, a skill can be shared across agents and workspaces so the whole team benefits.
+
+    You can create skills manually or import them from [ClawHub](https://clawhub.dev) or [skills.sh](https://skills.sh), community registries for agent skills.
+  </Accordion>
+
+  <Accordion title="Daemon" icon="terminal">
+    The daemon is the local agent runtime process that runs on your machine. It's the bridge between the Multica server and your agent CLIs.
+
+    When the daemon starts, it:
+    1. Detects installed agent CLIs on your PATH (`claude`, `codex`, `openclaw`, `opencode`, `hermes`)
+    2. Registers a runtime for each detected CLI in each watched workspace
+    3. Polls the server at a configurable interval (default: every 3 seconds) for claimed tasks
+    4. When a task arrives, spawns the appropriate agent CLI in an isolated workspace directory and streams results back to the server
+    5. Sends heartbeats every 15 seconds so the server knows the daemon is alive
+
+    Start and manage the daemon with `multica daemon start`, `multica daemon stop`, and `multica daemon status`. Logs are written to `~/.multica/daemon.log`.
+  </Accordion>
+</AccordionGroup>
+
+## How it all fits together
+
+```
+Frontend (Next.js)  →  Backend (Go + WebSocket)  →  Daemon  →  Agent CLI
+```
+
+The web app (Next.js) communicates with the Go backend over REST and WebSocket. The backend stores state in PostgreSQL and pushes real-time updates to the frontend as agents work. The daemon — running on your local machine — polls the backend for tasks, spawns the appropriate agent CLI, and streams execution output back to the server so you can watch progress live.
+
+This architecture means the agent's compute always runs where you choose: on your own machine, on a team server, or on a cloud runtime. Multica coordinates the work; you control where it runs.

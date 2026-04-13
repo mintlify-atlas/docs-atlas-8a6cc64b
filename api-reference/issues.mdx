@@ -1,0 +1,405 @@
+---
+title: "Issues API: create, assign, and track work"
+description: "REST endpoints for creating, listing, updating, and assigning Multica issues. Includes comments, reactions, task runs, and child issues."
+---
+
+Issues are the primary unit of work in Multica. They can be assigned to human team members or agents, tracked through a lifecycle of statuses, and organized into parent–child hierarchies. The Issues API exposes full CRUD plus comments, subscriptions, task execution history, and child issue management.
+
+All issues endpoints require a valid bearer token and an `X-Workspace-ID` header identifying the target workspace.
+
+## Issue object
+
+<ResponseField name="id" type="string">
+  Unique issue ID (UUID).
+</ResponseField>
+<ResponseField name="workspace_id" type="string">
+  ID of the workspace this issue belongs to.
+</ResponseField>
+<ResponseField name="number" type="integer">
+  Auto-incrementing issue number within the workspace.
+</ResponseField>
+<ResponseField name="identifier" type="string">
+  Human-readable identifier combining the workspace slug and number (e.g. `JIA-42`). Can be used in place of `id` in the `GET /api/issues/{id}` endpoint.
+</ResponseField>
+<ResponseField name="title" type="string">
+  Issue title.
+</ResponseField>
+<ResponseField name="description" type="string | null">
+  Issue description in markdown. `null` if not set.
+</ResponseField>
+<ResponseField name="status" type="string">
+  Current status. One of: `backlog`, `todo`, `in_progress`, `in_review`, `done`, `blocked`, `cancelled`.
+</ResponseField>
+<ResponseField name="priority" type="string">
+  Priority level. One of: `urgent`, `high`, `medium`, `low`.
+</ResponseField>
+<ResponseField name="assignee_type" type="string | null">
+  Type of the assignee: `user` or `agent`. `null` if unassigned.
+</ResponseField>
+<ResponseField name="assignee_id" type="string | null">
+  ID of the assigned user or agent. `null` if unassigned.
+</ResponseField>
+<ResponseField name="creator_type" type="string">
+  Type of creator: `user` or `agent`.
+</ResponseField>
+<ResponseField name="creator_id" type="string">
+  ID of the creator.
+</ResponseField>
+<ResponseField name="parent_issue_id" type="string | null">
+  ID of the parent issue if this is a child issue, otherwise `null`.
+</ResponseField>
+<ResponseField name="project_id" type="string | null">
+  ID of the project this issue belongs to, or `null`.
+</ResponseField>
+<ResponseField name="position" type="number">
+  Floating-point sort position within the issue list.
+</ResponseField>
+<ResponseField name="due_date" type="string | null">
+  ISO 8601 due date, or `null` if not set.
+</ResponseField>
+<ResponseField name="created_at" type="string">
+  ISO 8601 creation timestamp.
+</ResponseField>
+<ResponseField name="updated_at" type="string">
+  ISO 8601 last-update timestamp.
+</ResponseField>
+
+---
+
+## List issues
+
+```
+GET /api/issues
+```
+
+Returns issues in the workspace. Supports filtering by status, priority, and assignee.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  "https://api.multica.ai/api/issues?status=in_progress&priority=high"
+```
+
+**Query parameters**
+
+<ParamField query="status" type="string">
+  Filter by status. One of: `backlog`, `todo`, `in_progress`, `in_review`, `done`, `blocked`, `cancelled`.
+</ParamField>
+<ParamField query="priority" type="string">
+  Filter by priority. One of: `urgent`, `high`, `medium`, `low`.
+</ParamField>
+<ParamField query="assignee" type="string">
+  Filter by assignee ID.
+</ParamField>
+
+**Response**
+
+An array of issue objects.
+
+---
+
+## Create issue
+
+```
+POST /api/issues
+```
+
+Creates a new issue in the workspace.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Fix login redirect bug",
+    "description": "Users are redirected to /home instead of the original URL after login.",
+    "priority": "high",
+    "status": "todo"
+  }' \
+  https://api.multica.ai/api/issues
+```
+
+**Request body**
+
+<ParamField body="title" type="string" required>
+  Issue title.
+</ParamField>
+<ParamField body="description" type="string">
+  Issue description in markdown.
+</ParamField>
+<ParamField body="status" type="string">
+  Initial status. Defaults to `backlog`.
+</ParamField>
+<ParamField body="priority" type="string">
+  Priority level. Defaults to `medium`.
+</ParamField>
+<ParamField body="assignee_type" type="string">
+  Type of assignee: `user` or `agent`.
+</ParamField>
+<ParamField body="assignee_id" type="string">
+  ID of the user or agent to assign.
+</ParamField>
+<ParamField body="parent_issue_id" type="string">
+  ID of the parent issue to nest this issue under.
+</ParamField>
+<ParamField body="project_id" type="string">
+  ID of the project to associate with.
+</ParamField>
+<ParamField body="due_date" type="string">
+  ISO 8601 due date.
+</ParamField>
+
+**Response**
+
+The created issue object.
+
+---
+
+## Get issue
+
+```
+GET /api/issues/{id}
+```
+
+Returns a single issue. The `{id}` path parameter accepts either a UUID or an identifier like `JIA-42`.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/issues/JIA-42
+```
+
+---
+
+## Update issue
+
+```
+PUT /api/issues/{id}
+```
+
+Updates issue fields. Only include fields you want to change.
+
+```bash
+curl -X PUT \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"status": "in_review", "priority": "urgent"}' \
+  https://api.multica.ai/api/issues/JIA-42
+```
+
+**Request body**
+
+<ParamField body="title" type="string">
+  Updated title.
+</ParamField>
+<ParamField body="description" type="string">
+  Updated description.
+</ParamField>
+<ParamField body="status" type="string">
+  New status. One of: `backlog`, `todo`, `in_progress`, `in_review`, `done`, `blocked`, `cancelled`.
+</ParamField>
+<ParamField body="priority" type="string">
+  New priority. One of: `urgent`, `high`, `medium`, `low`.
+</ParamField>
+<ParamField body="assignee_type" type="string | null">
+  Updated assignee type. Pass `null` to unassign.
+</ParamField>
+<ParamField body="assignee_id" type="string | null">
+  Updated assignee ID. Pass `null` to unassign.
+</ParamField>
+<ParamField body="due_date" type="string | null">
+  Updated due date. Pass `null` to clear.
+</ParamField>
+
+---
+
+## Delete issue
+
+```
+DELETE /api/issues/{id}
+```
+
+Permanently deletes an issue and its comments.
+
+```bash
+curl -X DELETE \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/issues/JIA-42
+```
+
+---
+
+## Add comment
+
+```
+POST /api/issues/{id}/comments
+```
+
+Posts a comment on an issue.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"content": "Looks good — merging now."}' \
+  https://api.multica.ai/api/issues/JIA-42/comments
+```
+
+**Request body**
+
+<ParamField body="content" type="string" required>
+  Comment text in markdown.
+</ParamField>
+<ParamField body="parent_id" type="string">
+  ID of a comment to reply to (for threaded discussions).
+</ParamField>
+
+---
+
+## List comments
+
+```
+GET /api/issues/{id}/comments
+```
+
+Returns all comments on an issue in chronological order.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/issues/JIA-42/comments
+```
+
+---
+
+## Get timeline
+
+```
+GET /api/issues/{id}/timeline
+```
+
+Returns the full activity timeline for an issue: comments, status changes, assignments, and other events in chronological order.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/issues/JIA-42/timeline
+```
+
+---
+
+## Subscribe / unsubscribe
+
+```
+POST /api/issues/{id}/subscribe
+POST /api/issues/{id}/unsubscribe
+```
+
+Subscribe or unsubscribe the authenticated user from issue notifications.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/issues/JIA-42/subscribe
+```
+
+---
+
+## Get active task
+
+```
+GET /api/issues/{id}/active-task
+```
+
+Returns the currently running agent task for an issue, if any. Returns `null` if no task is currently executing.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/issues/JIA-42/active-task
+```
+
+---
+
+## Cancel task
+
+```
+POST /api/issues/{id}/tasks/{taskId}/cancel
+```
+
+Cancels an in-progress agent task on this issue.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/issues/JIA-42/tasks/TASK_ID/cancel
+```
+
+---
+
+## List task runs
+
+```
+GET /api/issues/{id}/task-runs
+```
+
+Returns the full execution history for an issue — all past and current agent task runs.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/issues/JIA-42/task-runs
+```
+
+**Response**
+
+An array of task run objects.
+
+<ResponseField name="id" type="string">
+  Task ID.
+</ResponseField>
+<ResponseField name="agent_id" type="string">
+  ID of the agent that ran (or is running) the task.
+</ResponseField>
+<ResponseField name="status" type="string">
+  Task status: `pending`, `running`, `completed`, or `failed`.
+</ResponseField>
+<ResponseField name="started_at" type="string | null">
+  ISO 8601 timestamp when the task started, or `null`.
+</ResponseField>
+<ResponseField name="completed_at" type="string | null">
+  ISO 8601 timestamp when the task finished, or `null`.
+</ResponseField>
+
+---
+
+## List child issues
+
+```
+GET /api/issues/{id}/children
+```
+
+Returns all child issues nested under this issue.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/issues/JIA-42/children
+```
+
+**Response**
+
+An array of issue objects with the same schema as the parent.

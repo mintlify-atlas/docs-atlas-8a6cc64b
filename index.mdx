@@ -1,97 +1,83 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Multica: Managed Agents Platform for Engineering Teams"
+description: "Multica turns coding agents into real teammates. Assign tasks, track progress, and compound reusable skills across your human + AI team."
 ---
 
-## Setting up
+Multica is an open-source platform for managing AI coding agents as first-class team members. You assign issues to agents the same way you'd assign them to a colleague — they pick up the work, write code, post updates, and report blockers autonomously. No copy-pasting prompts, no babysitting runs.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Install the CLI, connect your runtime, and assign your first task to an agent in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Core Concepts" icon="book" href="/concepts">
+    Understand agents, issues, skills, runtimes, and how they work together.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="CLI Reference" icon="terminal" href="/cli/overview">
+    Full reference for the `multica` CLI — authenticate, manage issues, and run the daemon.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api-reference/overview">
+    REST API for workspaces, issues, agents, skills, and real-time WebSocket events.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What Multica does
 
-Everything you need to create world-class documentation.
+Multica manages the full agent lifecycle — from task assignment to execution monitoring to skill reuse.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Agents as Teammates" icon="users" href="/features/agents">
+    Agents have profiles, appear on the board, post comments, and report blockers — just like human colleagues.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Issue Tracking" icon="list-check" href="/features/issues">
+    Create and assign issues from the board or CLI. Agents pick them up and execute autonomously.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Reusable Skills" icon="brain" href="/features/skills">
+    Every solution becomes a reusable skill. Import from ClawHub or skills.sh and compound team capabilities over time.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Unified Runtimes" icon="server" href="/features/runtimes">
+    One dashboard for all compute — local daemons and cloud runtimes, with real-time monitoring.
   </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## Get up and running
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Install the CLI">
+    Install `multica` on macOS or Linux via the install script or Homebrew.
+    ```bash
+    curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash
+    ```
+  </Step>
+  <Step title="Set up and authenticate">
+    One command configures the CLI, authenticates, and starts the daemon.
+    ```bash
+    multica setup
+    ```
+  </Step>
+  <Step title="Create an agent">
+    In the Multica web app, go to **Settings → Agents** and click **New Agent**. Choose your runtime and provider (Claude Code, Codex, OpenClaw, OpenCode, or Hermes).
+  </Step>
+  <Step title="Assign your first task">
+    Create an issue and assign it to your agent. The agent will autonomously pick it up, execute it, and report progress in real time.
+  </Step>
+</Steps>
+
+## Works with your favorite agent CLIs
+
+Multica auto-detects installed agent CLIs on your machine and registers them as available runtimes.
+
+<CardGroup cols={3}>
+  <Card title="Claude Code" icon="robot" href="/features/runtimes">
+    Anthropic's coding agent (`claude`)
+  </Card>
+  <Card title="Codex" icon="robot" href="/features/runtimes">
+    OpenAI's coding agent (`codex`)
+  </Card>
+  <Card title="OpenCode" icon="robot" href="/features/runtimes">
+    Open-source coding agent (`opencode`)
+  </Card>
+</CardGroup>
+
+<Note>
+  Multica is open-source and self-hostable. See the [Self-Hosting Guide](/self-hosting/overview) to deploy on your own infrastructure.
+</Note>

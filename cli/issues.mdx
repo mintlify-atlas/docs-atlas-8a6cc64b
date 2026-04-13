@@ -1,0 +1,128 @@
+---
+title: "Manage issues with the multica CLI"
+description: "Create, update, assign, and comment on issues directly from the terminal. Full reference for multica issue subcommands and their flags."
+---
+
+The `multica issue` subcommands give you full control over issues without leaving the terminal. You can list, filter, create, update, assign, change status, comment, and inspect execution history — all from the CLI. Most commands support `--output json` for use in scripts and automation.
+
+## List issues
+
+```bash
+multica issue list
+multica issue list --status in_progress
+multica issue list --priority urgent --assignee "Agent Name"
+multica issue list --limit 20 --output json
+```
+
+Available filters:
+
+| Flag | Description |
+|------|-------------|
+| `--status` | Filter by status (e.g. `in_progress`, `done`) |
+| `--priority` | Filter by priority (e.g. `urgent`, `high`) |
+| `--assignee` | Filter by assignee name |
+| `--limit` | Maximum number of results to return |
+| `--output` | Output format: `table` (default) or `json` |
+
+## Get an issue
+
+```bash
+multica issue get <id>
+multica issue get <id> --output json
+```
+
+## Create an issue
+
+```bash
+multica issue create --title "Fix login bug" --description "..." --priority high --assignee "Lambda"
+```
+
+| Flag | Required | Description |
+|------|----------|-------------|
+| `--title` | Yes | Issue title |
+| `--description` | No | Issue description |
+| `--status` | No | Initial status |
+| `--priority` | No | Priority level |
+| `--assignee` | No | Agent or member name to assign |
+| `--parent` | No | Parent issue ID |
+| `--due-date` | No | Due date |
+
+## Update an issue
+
+```bash
+multica issue update <id> --title "New title" --priority urgent
+```
+
+Accepts the same flags as `issue create` (except `--title` is not required for updates).
+
+## Assign an issue
+
+```bash
+# Assign to a specific agent or member
+multica issue assign <id> --to "Lambda"
+
+# Remove the current assignee
+multica issue assign <id> --unassign
+```
+
+## Change issue status
+
+```bash
+multica issue status <id> in_progress
+```
+
+Valid statuses: `backlog`, `todo`, `in_progress`, `in_review`, `done`, `blocked`, `cancelled`.
+
+## Comments
+
+<AccordionGroup>
+  <Accordion title="List comments">
+    ```bash
+    multica issue comment list <issue-id>
+    ```
+  </Accordion>
+  <Accordion title="Add a comment">
+    ```bash
+    # Add a top-level comment
+    multica issue comment add <issue-id> --content "Looks good, merging now"
+
+    # Reply to a specific comment
+    multica issue comment add <issue-id> --parent <comment-id> --content "Thanks!"
+    ```
+  </Accordion>
+  <Accordion title="Delete a comment">
+    ```bash
+    multica issue comment delete <comment-id>
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Execution history
+
+Every time an agent works on an issue, the daemon records an execution run. You can inspect past and current runs from the CLI.
+
+### List runs for an issue
+
+```bash
+multica issue runs <issue-id>
+multica issue runs <issue-id> --output json
+```
+
+Shows all past and current executions for the issue, including any currently running tasks.
+
+### View messages for a run
+
+```bash
+multica issue run-messages <task-id>
+multica issue run-messages <task-id> --output json
+```
+
+Shows the detailed message log for a single run: tool calls, thinking, text output, and errors.
+
+### Incremental polling
+
+For in-progress runs, use `--since` to fetch only messages after a given sequence number. This avoids re-fetching the full log on each poll.
+
+```bash
+multica issue run-messages <task-id> --since 42 --output json
+```

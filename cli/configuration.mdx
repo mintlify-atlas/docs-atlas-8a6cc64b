@@ -1,0 +1,84 @@
+---
+title: "Configure the multica CLI: server, workspace, profiles"
+description: "Set the server URL, app URL, and default workspace for the multica CLI. Use profiles to switch between Multica Cloud and self-hosted environments."
+---
+
+The CLI stores configuration in a local file (shown by `multica config show`). Configuration controls which server the CLI talks to, the app URL used for browser-based flows, and the default workspace for commands that require one. You can manage configuration directly with `multica config` subcommands, or let `multica setup` handle it in one step.
+
+## View current configuration
+
+```bash
+multica config show
+```
+
+Prints the config file path, server URL, app URL, and default workspace ID.
+
+## Set configuration values
+
+```bash
+multica config set server_url https://api.example.com
+multica config set app_url https://app.example.com
+multica config set workspace_id <workspace-id>
+```
+
+| Key | Description |
+|-----|-------------|
+| `server_url` | The Multica API server URL |
+| `app_url` | The Multica web app URL (used for browser OAuth) |
+| `workspace_id` | Default workspace for CLI commands |
+
+## Quick setup
+
+For a guided setup that configures the CLI, opens your browser for authentication, and starts the daemon in one step:
+
+```bash
+# Multica Cloud
+multica setup
+
+# Self-hosted server (localhost defaults)
+multica setup self-host
+
+# On-premise with custom domains
+multica setup self-host --server-url https://api.example.com --app-url https://app.example.com
+```
+
+## Profiles
+
+Profiles let you maintain separate configurations for different server environments on the same machine. Each profile has its own config directory at `~/.multica/profiles/<name>/`.
+
+```bash
+# Set up a staging profile
+multica setup self-host --profile staging \
+  --server-url https://api-staging.example.com \
+  --app-url https://staging.example.com
+
+# Start the daemon for that profile
+multica daemon start --profile staging
+```
+
+The default profile (no `--profile` flag) is stored at `~/.multica/`.
+
+## Output formats
+
+Most list and status commands support `--output` to control the format:
+
+- `table` — human-readable table (default)
+- `json` — structured JSON for scripting and automation
+
+```bash
+multica issue list --output json
+multica daemon status --output json
+```
+
+## Other utility commands
+
+```bash
+# Show CLI version and commit hash
+multica version
+
+# Update to the latest CLI version
+multica update
+
+# List agents in the current workspace
+multica agent list
+```

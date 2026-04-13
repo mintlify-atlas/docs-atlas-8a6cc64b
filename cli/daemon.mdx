@@ -1,0 +1,115 @@
+---
+title: "Run the Multica daemon: start, stop, logs, and config"
+description: "The Multica daemon is your local agent runtime. Learn how to start, stop, monitor, and configure it — including multi-profile support."
+---
+
+The daemon is the local agent runtime that runs on your machine. When it starts, it detects the agent CLIs installed on your PATH (such as `claude`, `codex`, or `opencode`), registers them with the Multica server, and begins polling for tasks. When an agent is assigned work, the daemon creates an isolated workspace directory, spawns the appropriate CLI, and streams results back to the server in real time.
+
+## Start and stop
+
+```bash
+# Start in the background (logs to ~/.multica/daemon.log)
+multica daemon start
+
+# Start in the foreground (useful for debugging)
+multica daemon start --foreground
+
+# Stop the daemon
+multica daemon stop
+```
+
+## Status
+
+```bash
+# Human-readable table
+multica daemon status
+
+# JSON output for scripting
+multica daemon status --output json
+```
+
+The status output shows the PID, uptime, detected agents, and watched workspaces.
+
+## Logs
+
+```bash
+multica daemon logs          # Last 50 lines
+multica daemon logs -f       # Follow (like tail -f)
+multica daemon logs -n 100   # Last 100 lines
+```
+
+Logs are written to `~/.multica/daemon.log` by default.
+
+## How it works
+
+1. On start, the daemon detects which agent CLIs are installed on your PATH and registers a runtime in Multica for each one in each watched workspace.
+2. It polls the server at a configurable interval (default: 3s) for claimed tasks.
+3. When a task arrives, it creates an isolated workspace directory, spawns the agent CLI, and streams results back.
+4. Heartbeats are sent periodically (default: 15s) so the server knows the daemon is alive.
+5. On shutdown, all runtimes are deregistered.
+
+## Configuration
+
+Daemon behavior is controlled by flags passed to `multica daemon start` or by environment variables. Environment variables take the same effect as the corresponding flags.
+
+| Setting | Flag | Environment variable | Default |
+|---------|------|----------------------|---------|
+| Poll interval | `--poll-interval` | `MULTICA_DAEMON_POLL_INTERVAL` | `3s` |
+| Heartbeat interval | `--heartbeat-interval` | `MULTICA_DAEMON_HEARTBEAT_INTERVAL` | `15s` |
+| Agent timeout | `--agent-timeout` | `MULTICA_AGENT_TIMEOUT` | `2h` |
+| Max concurrent tasks | `--max-concurrent-tasks` | `MULTICA_DAEMON_MAX_CONCURRENT_TASKS` | `20` |
+| Daemon ID | `--daemon-id` | `MULTICA_DAEMON_ID` | hostname |
+| Device name | `--device-name` | `MULTICA_DAEMON_DEVICE_NAME` | hostname |
+| Runtime name | `--runtime-name` | `MULTICA_AGENT_RUNTIME_NAME` | `Local Agent` |
+| Workspaces root | — | `MULTICA_WORKSPACES_ROOT` | `~/multica_workspaces` |
+
+### Agent-specific environment variables
+
+Use these to override the path or model for a specific agent CLI.
+
+| Variable | Description |
+|----------|-------------|
+| `MULTICA_CLAUDE_PATH` | Custom path to the `claude` binary |
+| `MULTICA_CLAUDE_MODEL` | Override the Claude model used |
+| `MULTICA_CODEX_PATH` | Custom path to the `codex` binary |
+| `MULTICA_CODEX_MODEL` | Override the Codex model used |
+| `MULTICA_OPENCODE_PATH` | Custom path to the `opencode` binary |
+| `MULTICA_OPENCODE_MODEL` | Override the OpenCode model used |
+| `MULTICA_OPENCLAW_PATH` | Custom path to the `openclaw` binary |
+| `MULTICA_OPENCLAW_MODEL` | Override the OpenClaw model used |
+| `MULTICA_HERMES_PATH` | Custom path to the `hermes` binary |
+| `MULTICA_HERMES_MODEL` | Override the Hermes model used |
+
+## Profiles
+
+Profiles let you run multiple daemon instances on the same machine — for example, one connected to Multica Cloud and one connected to a staging server.
+
+```bash
+# Set up a staging profile
+multica setup self-host --profile staging \
+  --server-url https://api-staging.example.com \
+  --app-url https://staging.example.com
+
+# Start the staging daemon
+multica daemon start --profile staging
+
+# The default daemon runs independently
+multica daemon start
+```
+
+Each profile gets its own config directory at `~/.multica/profiles/<name>/`, along with its own daemon state, health port, and workspace root.
+
+## Workspace watch and unwatch
+
+The daemon only processes tasks for workspaces it is watching. After `multica login`, all your workspaces are added to the watch list automatically. You can manage the list manually:
+
+```bash
+multica workspace watch <workspace-id>
+multica workspace unwatch <workspace-id>
+```
+
+To see which workspaces are currently watched (marked with `*`):
+
+```bash
+multica workspace list
+```

@@ -1,0 +1,95 @@
+---
+title: "Upgrade a self-hosted Multica deployment"
+description: "Upgrade a self-hosted Multica instance by pulling the latest code and rebuilding Docker images. Migrations run automatically on backend startup."
+---
+
+Upgrading a self-hosted Multica deployment is a three-step process: pull the latest code, rebuild the Docker images, and restart the services. Database migrations run automatically when the backend starts, so you do not need to manage them separately.
+
+## Upgrade steps
+
+<Steps>
+  <Step title="Pull the latest code">
+    From your local clone of the Multica repository:
+
+    ```bash
+    git pull
+    ```
+  </Step>
+
+  <Step title="Rebuild and restart services">
+    <CodeGroup>
+
+    ```bash make (recommended)
+    make selfhost
+    ```
+
+    ```bash Docker Compose
+    docker compose -f docker-compose.selfhost.yml up -d --build
+    ```
+
+    </CodeGroup>
+
+    Both commands rebuild all Docker images from the updated source and restart the services. Existing data in the database is preserved.
+  </Step>
+
+  <Step title="Confirm the services are healthy">
+    Check that the backend is responding:
+
+    ```bash
+    curl http://localhost:8080/health
+    # → {"status":"ok"}
+    ```
+
+    Then open [http://localhost:3000](http://localhost:3000) to confirm the frontend is serving the new version.
+  </Step>
+</Steps>
+
+<Tip>
+Database migrations are idempotent — running them multiple times has no effect. The backend applies only the migrations that have not yet been applied, so it is safe to restart the services without worrying about duplicate work.
+</Tip>
+
+## Upgrade the CLI
+
+Each team member should also upgrade their local `multica` CLI after a server upgrade:
+
+```bash
+multica update
+```
+
+This auto-detects whether you installed via Homebrew or the manual binary and upgrades accordingly.
+
+## Troubleshooting
+
+If services do not come up cleanly after an upgrade, check the logs for the affected service.
+
+**Backend not ready:**
+
+```bash
+docker compose -f docker-compose.selfhost.yml logs backend
+```
+
+Look for migration errors or startup failures. A missing or misconfigured `DATABASE_URL` is the most common cause.
+
+**Frontend not ready:**
+
+```bash
+docker compose -f docker-compose.selfhost.yml logs frontend
+```
+
+Build errors are usually caused by a missing environment variable that the Next.js build requires (such as `REMOTE_API_URL`).
+
+**Daemon connection issues:**
+
+```bash
+multica daemon logs
+```
+
+If the daemon cannot reach the server after an upgrade, run `multica setup self-host` to re-authenticate and reconnect.
+
+**Health check fails:**
+
+```bash
+curl http://localhost:8080/health
+```
+
+If this returns an error, the backend container has not started successfully. Check the backend logs above for details.

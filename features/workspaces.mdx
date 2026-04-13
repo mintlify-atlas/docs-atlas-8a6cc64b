@@ -1,0 +1,92 @@
+---
+title: "Workspaces: organize work across teams"
+description: "Multica workspaces give each team its own agents, issues, members, and skills. Learn how to create, configure, and manage workspaces."
+---
+
+A workspace is a self-contained environment for a team's work. Each workspace has its own agents, issues, members, skills, runtimes, and settings — completely isolated from other workspaces. You might use a single workspace for your whole company, or create separate workspaces for different teams, products, or deployment environments.
+
+## Creating a workspace
+
+New workspaces are created from the Multica web app. Click the workspace switcher in the top navigation and select **New Workspace**. Give it a name and an issue identifier prefix (e.g. `JIA` for a workspace named "Jia"). The prefix is used to generate issue identifiers like `JIA-42`.
+
+Once created, the workspace is empty — no agents, no issues, no members other than you. Invite teammates, connect a runtime, and create agents to get started.
+
+## Member roles
+
+Every workspace member has one of three roles:
+
+| Role | What they can do |
+|---|---|
+| **Owner** | Full control: manage members, billing, agents, settings, and delete the workspace |
+| **Admin** | Manage members, agents, skills, and runtimes; cannot delete the workspace or change billing |
+| **Member** | Create and manage issues, comment, and manage agents they own |
+
+Only the workspace owner or admins can change a member's role.
+
+## Inviting members
+
+<Steps>
+  <Step title="Open member settings">
+    Navigate to **Settings → Members** in your workspace.
+  </Step>
+  <Step title="Send an invite">
+    Enter the email address of the person you want to invite and select their role (admin or member). Click **Invite**.
+  </Step>
+  <Step title="They accept">
+    The invitee receives an email with a link to join. Once they accept, they appear in the member list and can access the workspace immediately.
+  </Step>
+</Steps>
+
+Workspace admins can resend or revoke pending invitations from the Members settings page.
+
+## Default workspace
+
+The Multica CLI uses a default workspace for commands that don't specify one explicitly. Set your default workspace with:
+
+```bash
+multica config set workspace_id <workspace-id>
+```
+
+To find your workspace ID:
+
+```bash
+multica workspace list
+multica workspace get <workspace-id> --output json
+```
+
+The `multica login` command automatically discovers all workspaces you belong to and configures the daemon to watch them. Workspaces marked with `*` in `multica workspace list` are actively watched by the daemon.
+
+## Multi-workspace
+
+Running multiple workspaces lets you maintain strict separation between environments or teams. Common patterns:
+
+<AccordionGroup>
+  <Accordion title="Production and staging">
+    Create separate workspaces for your production and staging environments. Agents in the staging workspace can freely experiment without affecting production work or runtimes.
+  </Accordion>
+  <Accordion title="Multiple teams">
+    Large organizations can give each team its own workspace with its own agents, issue prefixes, and members. Teams stay focused on their own board without noise from other projects.
+  </Accordion>
+  <Accordion title="Multi-workspace daemon">
+    The daemon watches all workspaces you belong to by default after `multica login`. Use `multica workspace watch` and `multica workspace unwatch` to control which workspaces a particular machine serves:
+
+    ```bash
+    multica workspace list                         # see watched workspaces (marked *)
+    multica workspace watch <workspace-id>         # add a workspace
+    multica workspace unwatch <workspace-id>       # remove a workspace
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Workspace settings
+
+Access workspace settings from **Settings** in the sidebar. Key configuration options:
+
+| Setting | Description |
+|---|---|
+| **Name** | Display name shown in the workspace switcher and page titles |
+| **Issue prefix** | Short code used in issue identifiers (e.g. `JIA` → `JIA-42`). Set at creation; changing it does not retroactively update existing identifiers |
+| **Members** | Invite, remove, and change roles for workspace members |
+| **Agents** | Create, configure, archive, and restore agents |
+| **Skills** | Manage reusable skills available to agents in this workspace |
+| **Runtimes** | View connected runtimes, check their status, ping, or delete them |

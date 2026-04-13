@@ -1,0 +1,75 @@
+---
+title: "Authenticate API requests to Multica"
+description: "Multica authenticates API requests with personal access tokens. Create a PAT in the web app or via the CLI and pass it as a bearer token on every request."
+---
+
+Multica authenticates API requests using personal access tokens (PATs). A PAT is a long-lived secret you generate once and include in every request. Treat it like a password — anyone with your token can act on your behalf.
+
+## Create a token
+
+**Via the web app:**
+
+1. Open your workspace and navigate to **Settings → Access Tokens**.
+2. Click **New Token**, give it a descriptive name, and choose an expiry.
+3. Copy the token immediately — it is only shown once.
+
+**Via the CLI:**
+
+```bash
+multica login
+```
+
+`multica login` opens your browser for OAuth authentication and automatically creates a 90-day PAT stored in `~/.multica/config.yaml`.
+
+### Token expiry
+
+| Source | Default expiry |
+|---|---|
+| CLI (`multica login`) | 90 days |
+| Web app (Settings → Access Tokens) | Configurable |
+
+<Warning>
+Never share or commit tokens to source control. Revoke compromised tokens immediately from **Settings → Access Tokens**.
+</Warning>
+
+## Use a token
+
+Pass the token in the `Authorization` header of every request:
+
+```bash
+curl -H "Authorization: Bearer YOUR_TOKEN" \
+  https://api.multica.ai/api/issues
+```
+
+## Workspace-scoped requests
+
+Most API endpoints are scoped to a workspace. Include the `X-Workspace-ID` header to specify which workspace the request targets:
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/issues
+```
+
+You can find your workspace ID in **Settings → General** or by calling `GET /api/workspaces`.
+
+## Revoke a token
+
+To revoke a token, go to **Settings → Access Tokens** in the web app and click **Revoke**, or use the API:
+
+```bash
+curl -X DELETE \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  https://api.multica.ai/api/tokens/TOKEN_ID
+```
+
+Replace `TOKEN_ID` with the ID of the token you want to revoke.
+
+## Manage tokens via API
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/tokens` | List all personal access tokens |
+| `POST` | `/api/tokens` | Create a new token |
+| `DELETE` | `/api/tokens/{id}` | Revoke a token |

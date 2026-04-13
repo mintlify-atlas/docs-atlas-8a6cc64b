@@ -1,0 +1,218 @@
+---
+title: "Runtimes API: monitor and manage agent runtimes"
+description: "REST endpoints for listing and deleting agent runtimes, viewing usage stats and task activity, and initiating diagnostic ping and update operations."
+---
+
+Runtimes are the compute environments where agents execute tasks. Each runtime corresponds to a daemon process running on a machine with one or more agent CLIs installed. The Runtimes API lets you list and delete runtimes, view usage statistics, monitor task activity, and initiate diagnostic operations like ping and update.
+
+All runtimes endpoints require a valid bearer token and an `X-Workspace-ID` header.
+
+---
+
+## List runtimes
+
+```
+GET /api/runtimes
+```
+
+Returns all runtimes registered in the workspace.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/runtimes
+```
+
+**Response**
+
+An array of runtime objects.
+
+<ResponseField name="id" type="string">
+  Unique runtime ID (UUID).
+</ResponseField>
+<ResponseField name="workspace_id" type="string">
+  ID of the workspace this runtime is registered to.
+</ResponseField>
+<ResponseField name="name" type="string">
+  Display name of the runtime (e.g. `Local Agent`).
+</ResponseField>
+<ResponseField name="status" type="string">
+  Connectivity status: `online` or `offline`.
+</ResponseField>
+<ResponseField name="runtime_mode" type="string">
+  Agent CLI type: `claude`, `codex`, `opencode`, `openclaw`, or `hermes`.
+</ResponseField>
+<ResponseField name="last_heartbeat_at" type="string | null">
+  ISO 8601 timestamp of the most recent daemon heartbeat.
+</ResponseField>
+<ResponseField name="created_at" type="string">
+  ISO 8601 registration timestamp.
+</ResponseField>
+
+---
+
+## Delete runtime
+
+```
+DELETE /api/runtimes/{runtimeId}
+```
+
+Removes a runtime registration from the workspace. The daemon will re-register the next time it starts.
+
+```bash
+curl -X DELETE \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/runtimes/RUNTIME_ID
+```
+
+---
+
+## Get usage stats
+
+```
+GET /api/runtimes/{runtimeId}/usage
+```
+
+Returns cumulative token usage statistics for the runtime.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/runtimes/RUNTIME_ID/usage
+```
+
+**Response**
+
+<ResponseField name="total_input_tokens" type="integer">
+  Total input tokens consumed across all tasks.
+</ResponseField>
+<ResponseField name="total_output_tokens" type="integer">
+  Total output tokens generated across all tasks.
+</ResponseField>
+<ResponseField name="total_tasks" type="integer">
+  Total number of tasks that have run on this runtime.
+</ResponseField>
+
+---
+
+## Get task activity
+
+```
+GET /api/runtimes/{runtimeId}/activity
+```
+
+Returns recent task execution activity for the runtime, useful for monitoring load and throughput.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/runtimes/RUNTIME_ID/activity
+```
+
+---
+
+## Initiate ping
+
+```
+POST /api/runtimes/{runtimeId}/ping
+```
+
+Sends a ping request to the runtime to verify it is responsive. Returns a `ping_id` you can use to poll the result.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/runtimes/RUNTIME_ID/ping
+```
+
+**Response**
+
+<ResponseField name="id" type="string">
+  The ping operation ID. Use this with `GET /api/runtimes/{runtimeId}/ping/{pingId}`.
+</ResponseField>
+
+---
+
+## Get ping result
+
+```
+GET /api/runtimes/{runtimeId}/ping/{pingId}
+```
+
+Retrieves the result of a ping operation.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/runtimes/RUNTIME_ID/ping/PING_ID
+```
+
+**Response**
+
+<ResponseField name="id" type="string">
+  Ping operation ID.
+</ResponseField>
+<ResponseField name="status" type="string">
+  Ping status: `pending`, `success`, or `timeout`.
+</ResponseField>
+<ResponseField name="latency_ms" type="integer | null">
+  Round-trip latency in milliseconds, or `null` if the ping is still pending or timed out.
+</ResponseField>
+
+---
+
+## Initiate update
+
+```
+POST /api/runtimes/{runtimeId}/update
+```
+
+Requests the daemon to update itself to the latest version. Returns an `update_id` to poll for status.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/runtimes/RUNTIME_ID/update
+```
+
+**Response**
+
+<ResponseField name="id" type="string">
+  The update operation ID. Use this with `GET /api/runtimes/{runtimeId}/update/{updateId}`.
+</ResponseField>
+
+---
+
+## Get update result
+
+```
+GET /api/runtimes/{runtimeId}/update/{updateId}
+```
+
+Retrieves the result of an update operation.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/runtimes/RUNTIME_ID/update/UPDATE_ID
+```
+
+**Response**
+
+<ResponseField name="id" type="string">
+  Update operation ID.
+</ResponseField>
+<ResponseField name="status" type="string">
+  Update status: `pending`, `success`, or `failed`.
+</ResponseField>
+<ResponseField name="error" type="string | null">
+  Error message if the update failed, otherwise `null`.
+</ResponseField>

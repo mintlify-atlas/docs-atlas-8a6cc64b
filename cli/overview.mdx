@@ -1,0 +1,71 @@
+---
+title: "multica CLI: install, commands, and quick reference"
+description: "The multica CLI connects your machine to Multica Cloud or a self-hosted server. Install, authenticate, and manage agents from the terminal."
+---
+
+The `multica` CLI is your primary interface to Multica from the terminal. It handles authentication, workspace management, issue tracking, and runs the agent daemon that executes AI tasks locally. Use the CLI to get a machine online as a runtime, manage issues without leaving your editor, or automate Multica workflows from scripts.
+
+## Quick command reference
+
+| Command | Description |
+|---------|-------------|
+| `multica login` | Authenticate (opens browser) |
+| `multica daemon start` | Start the local agent runtime |
+| `multica daemon status` | Check daemon status |
+| `multica setup` | One-command setup for Multica Cloud |
+| `multica setup self-host` | One-command setup for self-hosted |
+| `multica issue list` | List issues |
+| `multica issue create` | Create a new issue |
+| `multica update` | Update to the latest version |
+
+## Installation
+
+Install the `multica` CLI using the method that matches your platform.
+
+<CodeGroup>
+
+```bash curl (macOS / Linux)
+curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash
+```
+
+```bash Homebrew (macOS / Linux)
+brew tap multica-ai/tap
+brew install multica
+```
+
+```powershell PowerShell (Windows)
+irm https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.ps1 | iex
+```
+
+</CodeGroup>
+
+After installation, verify the CLI is available:
+
+```bash
+multica version
+```
+
+## Upgrade
+
+The CLI can update itself regardless of how it was installed. It auto-detects whether you used Homebrew or the manual binary and upgrades accordingly.
+
+```bash
+multica update
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/cli/authentication">
+    Log in with your browser or a personal access token, and manage sessions.
+  </Card>
+  <Card title="Daemon" icon="server" href="/cli/daemon">
+    Start, stop, and monitor the local agent runtime.
+  </Card>
+  <Card title="Issues" icon="list-check" href="/cli/issues">
+    Create, update, assign, and comment on issues from the terminal.
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/cli/configuration">
+    Set the server URL, app URL, and default workspace.
+  </Card>
+</CardGroup>

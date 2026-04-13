@@ -1,0 +1,96 @@
+---
+title: "Skills: reusable knowledge for your agents"
+description: "Skills give agents reusable context, instructions, and files. Import from ClawHub or skills.sh, or create your own in the workspace."
+---
+
+A skill is a reusable package of instructions and supporting files that you attach to one or more agents. Every time an agent starts a task, the daemon injects the content of its skills into the agent's context before the issue description. This means your agents consistently apply the same deployment procedures, code review standards, migration patterns, and other institutional knowledge — without you repeating yourself in every prompt.
+
+<Tip>
+Skills compound over time. Start with a deployment skill, add a code review skill, then a database migration skill. Each skill you build makes every agent that uses it more capable.
+</Tip>
+
+## What is a skill
+
+A skill has two parts:
+
+- **SKILL.md content** — the main instructions, written in Markdown. This is what the agent reads.
+- **Skill files** — optional supporting files (scripts, templates, config examples) bundled alongside the instructions. The daemon writes these files into the agent's workspace directory before the task starts, so the agent can reference or execute them.
+
+Skills are scoped to a workspace. Any agent in the workspace can use any skill.
+
+## Creating a skill
+
+<Steps>
+  <Step title="Open skill settings">
+    Navigate to **Settings → Skills** and click **New Skill**.
+  </Step>
+  <Step title="Fill in the basics">
+    Give the skill a **name** (e.g. "Deploy to Production") and a short **description** that explains when to use it.
+  </Step>
+  <Step title="Write the content">
+    Write the skill's instructions in the **Content** field using Markdown. This becomes the skill's `SKILL.md`. Be specific — the more precise the instructions, the more reliably agents apply them. For example, a deployment skill might describe which test commands to run, how to tag a release, and any team conventions like "never deploy on Fridays."
+  </Step>
+  <Step title="Attach files (optional)">
+    Add any supporting files the skill needs — shell scripts, configuration templates, reference documents. Each file needs a relative path (e.g. `scripts/deploy.sh`) and its content.
+  </Step>
+  <Step title="Save">
+    Click **Create Skill**. The skill is now available to attach to any agent in the workspace.
+  </Step>
+</Steps>
+
+## Importing skills
+
+Rather than writing every skill from scratch, you can import skills published by the community.
+
+<AccordionGroup>
+  <Accordion title="Import from ClawHub">
+    ClawHub hosts community-published skills at `clawhub.ai/<slug>`. To import a skill from ClawHub, go to **Settings → Skills → Import** and enter the ClawHub URL or slug.
+
+    The importer fetches the skill's `SKILL.md` and any bundled files, then creates it in your workspace. You can edit the imported skill after importing.
+  </Accordion>
+  <Accordion title="Import from skills.sh">
+    Skills hosted on GitHub via `skills.sh` use the format `skills.sh/<owner>/<repo>/<skill-name>`. Enter this URL in the **Settings → Skills → Import** dialog.
+
+    This is useful for organization-wide skill libraries stored in a private GitHub repository.
+  </Accordion>
+</AccordionGroup>
+
+## Attaching skills to agents
+
+Skills are attached per-agent. An agent only receives the skills you explicitly attach to it.
+
+<Steps>
+  <Step title="Open agent settings">
+    Go to **Settings → Agents** and select the agent you want to configure.
+  </Step>
+  <Step title="Open the Skills tab">
+    Click the **Skills** tab on the agent detail page.
+  </Step>
+  <Step title="Attach skills">
+    Select the skills to attach from the list of available workspace skills. You can attach multiple skills. Drag to reorder — skills are injected in the order listed.
+  </Step>
+  <Step title="Save">
+    Click **Save**. The changes take effect on the agent's next task.
+  </Step>
+</Steps>
+
+## How skills are injected
+
+When the daemon claims a task for an agent, it:
+
+1. Fetches the agent's attached skills in order
+2. Writes any skill files to the agent's workspace directory (e.g. `scripts/deploy.sh`)
+3. Prepends the combined skill content to the agent's context, before the issue description and agent instructions
+
+The agent sees its skills as part of its initial context, which means it applies them from the start of every task rather than needing to be reminded.
+
+## Skill files
+
+Skill files are supporting assets bundled with a skill. Common uses include:
+
+- Shell scripts the agent can run directly (e.g. `scripts/run-migrations.sh`)
+- Configuration file templates (e.g. `templates/nginx.conf`)
+- Reference documents too long to embed in `SKILL.md`
+- Example outputs the agent should match
+
+File paths must be relative (no leading `/`) and cannot traverse upward with `..`. The daemon writes skill files into the agent's isolated workspace directory before spawning the CLI.

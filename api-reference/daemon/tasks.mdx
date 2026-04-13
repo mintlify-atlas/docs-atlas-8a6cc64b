@@ -1,0 +1,262 @@
+---
+title: "Daemon task API: start, progress, complete, and fail"
+description: "Endpoints for the daemon to start, report progress on, complete, and fail agent tasks. Includes message reporting and usage tracking."
+---
+
+These endpoints drive the task execution lifecycle from the daemon's perspective. After claiming a task via `POST /api/daemon/runtimes/{runtimeId}/tasks/claim`, the daemon uses these endpoints to update the server as the agent CLI runs: marking the task as started, streaming messages and progress, and finally marking it as complete or failed.
+
+All task lifecycle endpoints require a daemon token in the `Authorization` header. See [Daemon API overview](/api-reference/daemon/overview) for how to obtain a daemon token.
+
+---
+
+## Get task status
+
+```
+GET /api/daemon/tasks/{taskId}/status
+```
+
+Returns the current status of a task. Use this to check whether a task has been cancelled externally before performing expensive operations.
+
+```bash
+curl \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  https://api.multica.ai/api/daemon/tasks/TASK_ID/status
+```
+
+**Response**
+
+<ResponseField name="id" type="string">
+  Task ID.
+</ResponseField>
+<ResponseField name="status" type="string">
+  Current task status: `pending`, `running`, `completed`, `failed`, or `cancelled`.
+</ResponseField>
+
+---
+
+## Start task
+
+```
+POST /api/daemon/tasks/{taskId}/start
+```
+
+Marks a task as started. Call this immediately after the agent CLI process is spawned. Sets `started_at` on the task and transitions its status to `running`.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  https://api.multica.ai/api/daemon/tasks/TASK_ID/start
+```
+
+---
+
+## Report progress
+
+```
+POST /api/daemon/tasks/{taskId}/progress
+```
+
+Reports an intermediate progress update during task execution. Progress updates are broadcast to subscribed clients via WebSocket in real time, allowing users to monitor the agent's work as it happens.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Running tests..."}' \
+  https://api.multica.ai/api/daemon/tasks/TASK_ID/progress
+```
+
+**Request body**
+
+<ParamField body="message" type="string">
+  A brief description of the current step or status.
+</ParamField>
+
+---
+
+## Complete task
+
+```
+POST /api/daemon/tasks/{taskId}/complete
+```
+
+Marks a task as successfully completed. Sets `completed_at`, transitions status to `completed`, and posts a summary comment on the issue.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"result": {"summary": "Fixed the login redirect bug. Created PR #42."}}' \
+  https://api.multica.ai/api/daemon/tasks/TASK_ID/complete
+```
+
+**Request body**
+
+<ParamField body="result" type="object">
+  Structured result data from the agent CLI. Content varies by agent type.
+</ParamField>
+<ParamField body="session_id" type="string">
+  The agent CLI session ID, stored for continuity on subsequent tasks for the same issue.
+</ParamField>
+<ParamField body="work_dir" type="string">
+  The working directory used during this task, stored for reuse in follow-up tasks.
+</ParamField>
+
+---
+
+## Fail task
+
+```
+POST /api/daemon/tasks/{taskId}/fail
+```
+
+Marks a task as failed. Sets `completed_at`, transitions status to `failed`, and posts an error comment on the issue.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"error": "Agent process exited with code 1: command not found"}' \
+  https://api.multica.ai/api/daemon/tasks/TASK_ID/fail
+```
+
+**Request body**
+
+<ParamField body="error" type="string" required>
+  Error message describing why the task failed.
+</ParamField>
+
+---
+
+## Report token usage
+
+```
+POST /api/daemon/tasks/{taskId}/usage
+```
+
+Reports token consumption for a task. Call this after the task completes to record how many tokens the agent CLI used. This data surfaces in workspace usage dashboards and per-runtime usage stats.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "input_tokens": 12400,
+    "output_tokens": 3200,
+    "cache_read_input_tokens": 800,
+    "cache_creation_input_tokens": 200
+  }' \
+  https://api.multica.ai/api/daemon/tasks/TASK_ID/usage
+```
+
+**Request body**
+
+<ParamField body="input_tokens" type="integer" required>
+  Number of input tokens consumed.
+</ParamField>
+<ParamField body="output_tokens" type="integer" required>
+  Number of output tokens generated.
+</ParamField>
+<ParamField body="cache_read_input_tokens" type="integer">
+  Input tokens served from the prompt cache.
+</ParamField>
+<ParamField body="cache_creation_input_tokens" type="integer">
+  Input tokens used to populate the prompt cache.
+</ParamField>
+
+---
+
+## Report task messages
+
+```
+POST /api/daemon/tasks/{taskId}/messages
+```
+
+Reports one or more messages from the agent CLI's output stream. Messages capture the detailed execution log: tool calls, tool results, text output, thinking steps, and errors. These messages are displayed in the real-time task view in the UI.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "messages": [
+      {
+        "type": "text",
+        "content": "I will start by reading the existing auth middleware.",
+        "sequence": 1
+      },
+      {
+        "type": "tool_call",
+        "tool": "read_file",
+        "input": {"path": "server/internal/middleware/auth.go"},
+        "sequence": 2
+      }
+    ]
+  }' \
+  https://api.multica.ai/api/daemon/tasks/TASK_ID/messages
+```
+
+**Request body**
+
+<ParamField body="messages" type="array" required>
+  Array of message objects to report.
+  <Expandable title="Message object fields">
+    <ParamField body="type" type="string" required>
+      Message type: `text`, `tool_call`, `tool_result`, `thinking`, or `error`.
+    </ParamField>
+    <ParamField body="sequence" type="integer" required>
+      Monotonically increasing sequence number for ordering messages within a task.
+    </ParamField>
+    <ParamField body="content" type="string">
+      Text content for `text`, `thinking`, and `error` message types.
+    </ParamField>
+    <ParamField body="tool" type="string">
+      Tool name for `tool_call` messages.
+    </ParamField>
+    <ParamField body="input" type="object">
+      Tool input for `tool_call` messages.
+    </ParamField>
+    <ParamField body="output" type="any">
+      Tool output for `tool_result` messages.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+---
+
+## List task messages
+
+```
+GET /api/daemon/tasks/{taskId}/messages
+```
+
+Returns all messages reported for a task, ordered by sequence number. This endpoint is for daemon use; users access task messages via `GET /api/tasks/{taskId}/messages`.
+
+```bash
+curl \
+  -H "Authorization: Bearer DAEMON_TOKEN" \
+  https://api.multica.ai/api/daemon/tasks/TASK_ID/messages
+```
+
+**Response**
+
+An array of message objects in sequence order.
+
+<ResponseField name="id" type="string">
+  Message ID.
+</ResponseField>
+<ResponseField name="task_id" type="string">
+  ID of the task this message belongs to.
+</ResponseField>
+<ResponseField name="type" type="string">
+  Message type: `text`, `tool_call`, `tool_result`, `thinking`, or `error`.
+</ResponseField>
+<ResponseField name="sequence" type="integer">
+  Sequence number for ordering.
+</ResponseField>
+<ResponseField name="content" type="string | null">
+  Text content, if applicable.
+</ResponseField>
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of when the message was reported.
+</ResponseField>

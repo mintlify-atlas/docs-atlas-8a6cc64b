@@ -1,0 +1,118 @@
+---
+title: "Deploy Multica with Docker Compose"
+description: "Step-by-step guide to deploying Multica using Docker Compose — from cloning the repo to logging in and connecting the CLI daemon."
+---
+
+Docker Compose is the recommended way to deploy a self-hosted Multica instance. It starts the backend, frontend, and database together, handles networking between services, and runs database migrations automatically on startup. The steps below take you from a fresh machine to a fully working deployment.
+
+**Prerequisites:** Docker and Docker Compose must be installed. If they are not, the install script checks for them and provides install links.
+
+## Deploy with the install script
+
+The quickest path is the install script with the `--with-server` flag. It clones the repository, generates a random `JWT_SECRET`, starts all services, and installs the `multica` CLI in one pass.
+
+<Steps>
+  <Step title="Run the install script">
+    ```bash
+    curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash -s -- --with-server
+    ```
+
+    The script starts Docker Compose in the background and waits for the server to be ready. You will see a message when all services are up.
+  </Step>
+
+  <Step title="Log in to the web app">
+    Open [http://localhost:3000](http://localhost:3000) in your browser. Enter any email address and use verification code **`888888`** to log in.
+
+    <Note>
+    This master code works when `APP_ENV` is not set to `production`. For a production deployment, configure a Resend API key so that real verification codes are sent. See [Advanced configuration](/self-hosting/advanced#email-authentication).
+    </Note>
+  </Step>
+
+  <Step title="Configure the CLI and start the daemon">
+    Run this command on each machine that will execute agent tasks:
+
+    ```bash
+    multica setup self-host
+    ```
+
+    This configures the CLI to connect to `localhost` (ports 8080 and 3000), opens your browser for authentication, discovers your workspaces, and starts the agent daemon in the background.
+
+    For deployments with custom domains, pass the URLs explicitly:
+
+    ```bash
+    multica setup self-host --server-url https://api.example.com --app-url https://app.example.com
+    ```
+  </Step>
+
+  <Step title="Verify the runtime">
+    Open **Settings → Runtimes** in the web app. You should see your machine listed as an active runtime. If you see it, the daemon is connected and ready to execute agent tasks.
+  </Step>
+</Steps>
+
+## Manual Docker Compose setup
+
+If you prefer to run each step yourself instead of using the install script, follow these steps.
+
+<Steps>
+  <Step title="Clone the repository and create your .env file">
+    ```bash
+    git clone https://github.com/multica-ai/multica.git
+    cd multica
+    cp .env.example .env
+    ```
+
+    Open `.env` and set `JWT_SECRET` to a random value:
+
+    ```bash
+    JWT_SECRET=$(openssl rand -hex 32)
+    ```
+  </Step>
+
+  <Step title="Start all services">
+    ```bash
+    docker compose -f docker-compose.selfhost.yml up -d
+    ```
+
+    Alternatively, run `make selfhost` — this creates `.env` from the example, generates a random `JWT_SECRET`, and starts Docker Compose in one command.
+  </Step>
+
+  <Step title="Log in and connect the CLI">
+    Open [http://localhost:3000](http://localhost:3000), log in with any email address and code **`888888`**, then run:
+
+    ```bash
+    multica setup self-host
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+Always change `JWT_SECRET` from the default before exposing your instance to the internet. A default or weak secret allows anyone to forge authentication tokens.
+</Warning>
+
+## Stopping services
+
+<CodeGroup>
+
+```bash Install script
+curl -fsSL https://raw.githubusercontent.com/multica-ai/multica/main/scripts/install.sh | bash -s -- --stop
+```
+
+```bash Manual (cloned repo)
+# Stop Docker Compose services (backend, frontend, database)
+make selfhost-stop
+
+# Stop the local daemon
+multica daemon stop
+```
+
+</CodeGroup>
+
+## Switching to Multica Cloud
+
+If you have been self-hosting and want to switch your CLI to [Multica Cloud](https://multica.ai):
+
+```bash
+multica setup
+```
+
+This reconfigures the CLI for multica.ai, re-authenticates, and restarts the daemon. You are prompted before the existing configuration is overwritten. Your local Docker services are not affected — stop them separately if you no longer need them.

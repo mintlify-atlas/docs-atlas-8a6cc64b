@@ -1,0 +1,65 @@
+---
+title: "Multica REST API: endpoints, auth, and resources"
+description: "The Multica REST API lets you manage workspaces, issues, agents, skills, and runtimes. All endpoints return JSON and require authentication."
+---
+
+The Multica REST API gives you programmatic access to every resource on the platform — workspaces, issues, agents, skills, and runtimes. All endpoints accept and return JSON. Requests are authenticated using personal access tokens passed in the `Authorization` header.
+
+## Base URL
+
+For Multica Cloud:
+
+```
+https://api.multica.ai
+```
+
+<Note>
+If you are running a self-hosted instance, replace `https://api.multica.ai` with your server's URL (for example, `https://api.example.com` or `http://localhost:8080`).
+</Note>
+
+## Authentication
+
+Every request must include a bearer token in the `Authorization` header:
+
+```
+Authorization: Bearer YOUR_TOKEN
+```
+
+Workspace-scoped endpoints also require an `X-Workspace-ID` header identifying the target workspace. See [Authentication](/api-reference/authentication) for full details on obtaining and using tokens.
+
+## Response format
+
+All responses are JSON objects. Successful responses return a `2xx` status code. Errors return a non-`2xx` status code with a JSON body that includes an error message.
+
+```json
+{
+  "error": "unauthorized"
+}
+```
+
+## Rate limits
+
+Rate limits are not publicly documented. If you encounter `429` responses or need higher throughput for your integration, contact [support](https://github.com/multica-ai/multica/issues).
+
+## Resources
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="key" href="/api-reference/authentication">
+    Create personal access tokens and authenticate API requests.
+  </Card>
+  <Card title="Workspaces" icon="building" href="/api-reference/workspaces">
+    List, create, update, delete workspaces, and manage members.
+  </Card>
+  <Card title="Issues" icon="list-check" href="/api-reference/issues">
+    Create and manage issues, comments, reactions, and task runs.
+  </Card>
+  <Card title="Agents" icon="users" href="/api-reference/agents">
+    Create agents, assign skills, and view task history.
+  </Card>
+  <Card title="Skills" icon="brain" href="/api-reference/skills">
+    Create, import, and manage reusable agent skills.
+  </Card>
+  <Card title="Runtimes" icon="server" href="/api-reference/runtimes">
+    Monitor runtimes, ping, update, and view usage statistics.
+  </Card>
+</CardGroup>

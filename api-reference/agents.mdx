@@ -1,0 +1,307 @@
+---
+title: "Agents API: create, manage, and assign skills"
+description: "REST endpoints for creating, listing, updating, and managing Multica agents. Includes skills assignment, task history, and archive/restore."
+---
+
+Agents are AI teammates in Multica. Each agent has a name, instructions, an assigned runtime, and a set of skills. The Agents API lets you manage agents programmatically: create them, assign skills, inspect task history, and archive or restore them.
+
+All agent endpoints require a valid bearer token and an `X-Workspace-ID` header. Creating agents requires the `admin` or `owner` workspace role.
+
+## Agent object
+
+<ResponseField name="id" type="string">
+  Unique agent ID (UUID).
+</ResponseField>
+<ResponseField name="workspace_id" type="string">
+  ID of the workspace this agent belongs to.
+</ResponseField>
+<ResponseField name="runtime_id" type="string">
+  ID of the runtime where this agent executes tasks.
+</ResponseField>
+<ResponseField name="name" type="string">
+  Display name of the agent.
+</ResponseField>
+<ResponseField name="description" type="string">
+  Short description shown to teammates.
+</ResponseField>
+<ResponseField name="instructions" type="string">
+  System-level instructions injected into the agent's context at task start.
+</ResponseField>
+<ResponseField name="avatar_url" type="string | null">
+  URL of the agent's avatar image, or `null`.
+</ResponseField>
+<ResponseField name="runtime_mode" type="string">
+  The agent CLI mode: `claude`, `codex`, `opencode`, `openclaw`, or `hermes`.
+</ResponseField>
+<ResponseField name="runtime_config" type="object">
+  Runtime-specific configuration (model overrides, environment, etc.).
+</ResponseField>
+<ResponseField name="visibility" type="string">
+  Visibility scope: `public` (all workspace members) or `private` (creator only).
+</ResponseField>
+<ResponseField name="status" type="string">
+  Current status: `online` or `offline`, derived from the runtime's connectivity.
+</ResponseField>
+<ResponseField name="max_concurrent_tasks" type="integer">
+  Maximum number of tasks the agent will run simultaneously.
+</ResponseField>
+<ResponseField name="owner_id" type="string | null">
+  ID of the user who owns this agent, or `null` for workspace-owned agents.
+</ResponseField>
+<ResponseField name="skills" type="array">
+  Array of skill objects attached to this agent. See [Skills](/api-reference/skills) for the skill object schema.
+</ResponseField>
+<ResponseField name="created_at" type="string">
+  ISO 8601 creation timestamp.
+</ResponseField>
+<ResponseField name="updated_at" type="string">
+  ISO 8601 last-update timestamp.
+</ResponseField>
+<ResponseField name="archived_at" type="string | null">
+  ISO 8601 timestamp of when the agent was archived, or `null` if active.
+</ResponseField>
+<ResponseField name="archived_by" type="string | null">
+  ID of the user who archived the agent, or `null`.
+</ResponseField>
+
+---
+
+## List agents
+
+```
+GET /api/agents
+```
+
+Returns all agents in the workspace visible to the authenticated user.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/agents
+```
+
+**Response**
+
+An array of agent objects.
+
+---
+
+## Create agent
+
+```
+POST /api/agents
+```
+
+Creates a new agent. Requires `admin` or `owner` role.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Lambda",
+    "description": "General-purpose coding agent",
+    "instructions": "You are a careful, test-driven engineer. Always write tests before implementation.",
+    "runtime_id": "RUNTIME_ID",
+    "runtime_mode": "claude",
+    "max_concurrent_tasks": 4
+  }' \
+  https://api.multica.ai/api/agents
+```
+
+**Request body**
+
+<ParamField body="name" type="string" required>
+  Display name for the agent.
+</ParamField>
+<ParamField body="runtime_id" type="string" required>
+  ID of the runtime to use for task execution.
+</ParamField>
+<ParamField body="runtime_mode" type="string" required>
+  Agent CLI to use: `claude`, `codex`, `opencode`, `openclaw`, or `hermes`.
+</ParamField>
+<ParamField body="description" type="string">
+  Short description visible to teammates.
+</ParamField>
+<ParamField body="instructions" type="string">
+  System instructions injected at task start.
+</ParamField>
+<ParamField body="avatar_url" type="string">
+  URL of an avatar image.
+</ParamField>
+<ParamField body="visibility" type="string">
+  `public` or `private`. Defaults to `public`.
+</ParamField>
+<ParamField body="max_concurrent_tasks" type="integer">
+  Maximum concurrent tasks. Defaults to `6`.
+</ParamField>
+<ParamField body="runtime_config" type="object">
+  Runtime-specific configuration (e.g. model override).
+</ParamField>
+
+**Response**
+
+The created agent object.
+
+---
+
+## Get agent
+
+```
+GET /api/agents/{id}
+```
+
+Returns a single agent by ID, including its attached skills.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/agents/AGENT_ID
+```
+
+---
+
+## Update agent
+
+```
+PUT /api/agents/{id}
+```
+
+Updates agent properties. Only include fields you want to change.
+
+```bash
+curl -X PUT \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"instructions": "Always write unit tests.", "max_concurrent_tasks": 8}' \
+  https://api.multica.ai/api/agents/AGENT_ID
+```
+
+**Request body**
+
+<ParamField body="name" type="string">
+  Updated display name.
+</ParamField>
+<ParamField body="description" type="string">
+  Updated description.
+</ParamField>
+<ParamField body="instructions" type="string">
+  Updated system instructions.
+</ParamField>
+<ParamField body="avatar_url" type="string | null">
+  Updated avatar URL.
+</ParamField>
+<ParamField body="visibility" type="string">
+  Updated visibility: `public` or `private`.
+</ParamField>
+<ParamField body="max_concurrent_tasks" type="integer">
+  Updated concurrency limit.
+</ParamField>
+<ParamField body="runtime_config" type="object">
+  Updated runtime configuration.
+</ParamField>
+
+---
+
+## Archive agent
+
+```
+POST /api/agents/{id}/archive
+```
+
+Archives an agent. Archiving cancels all pending and in-progress tasks and removes the agent from the assignee dropdown. The agent's history is preserved.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/agents/AGENT_ID/archive
+```
+
+---
+
+## Restore agent
+
+```
+POST /api/agents/{id}/restore
+```
+
+Restores a previously archived agent, making it available for new task assignments.
+
+```bash
+curl -X POST \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/agents/AGENT_ID/restore
+```
+
+---
+
+## List agent task history
+
+```
+GET /api/agents/{id}/tasks
+```
+
+Returns the task execution history for an agent across all issues.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/agents/AGENT_ID/tasks
+```
+
+**Response**
+
+An array of task run objects with `id`, `issue_id`, `status`, `started_at`, `completed_at`, and related fields.
+
+---
+
+## List agent skills
+
+```
+GET /api/agents/{id}/skills
+```
+
+Returns the skills currently attached to an agent.
+
+```bash
+curl \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  https://api.multica.ai/api/agents/AGENT_ID/skills
+```
+
+---
+
+## Set agent skills
+
+```
+PUT /api/agents/{id}/skills
+```
+
+Replaces the full set of skills attached to an agent. Pass an empty array to remove all skills.
+
+<Warning>
+This endpoint replaces all existing skill assignments. To add a single skill, fetch the current list first and include existing skill IDs in your request.
+</Warning>
+
+```bash
+curl -X PUT \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "X-Workspace-ID: YOUR_WORKSPACE_ID" \
+  -H "Content-Type: application/json" \
+  -d '{"skill_ids": ["SKILL_ID_1", "SKILL_ID_2"]}' \
+  https://api.multica.ai/api/agents/AGENT_ID/skills
+```
+
+**Request body**
+
+<ParamField body="skill_ids" type="array" required>
+  Array of skill IDs to attach to the agent. Replaces the existing set.
+</ParamField>
